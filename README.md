@@ -161,3 +161,7 @@ g++ -std=c++17 -O2 -Iinclude src/*.cpp -o dip_platform            # Linux / macO
 ## 十、说明
 
 本项目为学习与工程实践用途的开源实现，代码结构与软著登记材料一致；图像算法为自实现版本，可根据实际业务替换为 OpenCV 等工业库。
+
+## 十一、开源许可
+
+本项目采用 [MIT License](LICENSE) 发布，可自由使用、修改与分发，请保留原始版权声明。
