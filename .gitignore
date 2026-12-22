@@ -1,0 +1,25 @@
+# 构建产物
+/build/
+/out/
+*.obj
+*.o
+*.exe
+*.pdb
+*.ilk
+
+# IDE
+.vscode/
+.idea/
+*.user
+*.suo
+
+# 运行期数据（平台运行后生成）
+/data/
+/logs/
+/reports/
+/output/
+*.log
+
+# 系统文件
+Thumbs.db
+.DS_Store

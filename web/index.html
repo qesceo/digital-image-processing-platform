@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>数字图像处理平台 V1.0</title>
+<style>
+  :root {
+    --bg: #0b1a2b;
+    --panel: #10263d;
+    --panel-2: #143252;
+    --line: #1f4568;
+    --text: #d9e6f2;
+    --muted: #7f9db8;
+    --accent: #2f80ed;
+    --ok: #27ae60;
+    --warn: #f2c94c;
+    --danger: #eb5757;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+    background: radial-gradient(circle at 20% 0%, #16375c 0%, #0b1a2b 45%, #07121d 100%);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  button {
+    cursor: pointer;
+    border: none;
+    border-radius: 4px;
+    padding: 8px 14px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 13px;
+  }
+  button.ghost { background: transparent; border: 1px solid var(--line); color: var(--text); }
+  button.small { padding: 4px 10px; font-size: 12px; }
+  input, select, textarea {
+    background: #0d2135;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    color: var(--text);
+    padding: 7px 10px;
+    font-size: 13px;
+    width: 100%;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; }
+  th { color: var(--muted); font-weight: normal; }
+  /* 登录页 */
+  #loginView {
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .login-card {
+    width: 340px;
+    background: rgba(16, 38, 61, 0.92);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 28px 26px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+  }
+  .login-card h1 { font-size: 20px; margin: 0 0 6px; }
+  .login-card p { color: var(--muted); font-size: 12.5px; margin: 0 0 20px; }
+  .login-card .field { margin-bottom: 14px; }
+  /* 主界面 */
+  #mainView { display: none; }
+  .topbar {
+    height: 58px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 22px;
+    background: rgba(9, 24, 39, 0.9);
+    border-bottom: 1px solid var(--line);
+  }
+  .topbar .brand { font-size: 16px; letter-spacing: 1px; }
+  .layout { display: flex; min-height: calc(100vh - 58px); }
+  .sidebar {
+    width: 200px;
+    background: rgba(10, 27, 44, 0.85);
+    border-right: 1px solid var(--line);
+    padding: 14px 0;
+  }
+  .sidebar .group { color: var(--muted); font-size: 12px; padding: 10px 20px 6px; }
+  .sidebar button {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    color: var(--text);
+    padding: 10px 20px;
+    border-radius: 0;
+    font-size: 13px;
+  }
+  .sidebar button.active { background: rgba(47, 128, 237, 0.22); border-left: 3px solid var(--accent); }
+  .content { flex: 1; padding: 20px 24px 40px; }
+  .page { display: none; }
+  .page.active { display: block; }
+  .page h2 { font-size: 16px; margin: 0 0 16px; font-weight: 500; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-bottom: 18px; }
+  .card {
+    background: linear-gradient(160deg, var(--panel-2), var(--panel));
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 14px 16px;
+  }
+  .card .label { color: var(--muted); font-size: 12px; margin-bottom: 8px; }
+  .card .value { font-size: 22px; }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .panel h3 { font-size: 14px; margin: 0 0 12px; color: var(--text); font-weight: 500; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
+  .row > .col { flex: 1; min-width: 130px; }
+  .col label { display: block; color: var(--muted); font-size: 12px; margin-bottom: 5px; }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .split figure { margin: 0; background: #071320; border: 1px solid var(--line); border-radius: 6px; padding: 8px; }
+  .split figcaption { color: var(--muted); font-size: 12px; margin-bottom: 6px; }
+  .split img { width: 100%; display: block; border-radius: 4px; }
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; }
+  .tag.info { background: rgba(47, 128, 237, 0.2); color: #7eb3ff; }
+  .tag.warn { background: rgba(242, 201, 76, 0.18); color: var(--warn); }
+  .tag.error { background: rgba(235, 87, 87, 0.18); color: #ff8d8d; }
+  .tag.critical { background: rgba(235, 87, 87, 0.32); color: #ffb3b3; }
+  .tag.ok { background: rgba(39, 174, 96, 0.2); color: #6fdc9b; }
+  .muted { color: var(--muted); font-size: 12px; }
+  .bar { height: 8px; background: #0a1c2e; border-radius: 4px; overflow: hidden; }
+  .bar > span { display: block; height: 100%; background: linear-gradient(90deg, #2f80ed, #56ccf2); }
+  .toast {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    background: rgba(16, 38, 61, 0.96);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    padding: 12px 18px;
+    border-radius: 6px;
+    font-size: 13px;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all 0.25s ease;
+    max-width: 380px;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.error { border-left-color: var(--danger); }
+</style>
+</head>
+<body>
+
+<div id="loginView">
+  <div class="login-card">
+    <h1>数字图像处理平台</h1>
+    <p>面向图像分析、增强与管理的专业软件 · V1.0</p>
+    <div class="field"><input id="loginUser" placeholder="请输入用户名" value="admin"></div>
+    <div class="field"><input id="loginPass" type="password" placeholder="请输入密码" value="admin123"></div>
+    <button style="width:100%" onclick="doLogin()">登 录</button>
+    <p style="margin-top:16px" class="muted">默认账号 admin / admin123</p>
+  </div>
+</div>
+
+<div id="mainView">
+  <div class="topbar">
+    <div class="brand">数字图像处理平台</div>
+    <div class="muted">
+      <span id="currentUser"></span>
+      &nbsp;|&nbsp;
+      <a href="#" onclick="doLogout(); return false;">退出登录</a>
+    </div>
+  </div>
+  <div class="layout">
+    <div class="sidebar">
+      <div class="group">告警管理</div>
+      <button data-page="overview" class="active">运行总览</button>
+      <button data-page="alarms">告警记录</button>
+      <button data-page="rules">告警配置</button>
+      <button data-page="stats">告警统计</button>
+      <button data-page="subscribe">告警订阅</button>
+      <div class="group">图像处理</div>
+      <button data-page="enhance">图像增强与预览</button>
+      <button data-page="tasks">任务调度</button>
+      <button data-page="history">历史记录</button>
+      <div class="group">数据与文档</div>
+      <button data-page="reports">报告生成</button>
+      <button data-page="knowledge">知识库</button>
+      <button data-page="params">参数配置</button>
+      <button data-page="logs">操作日志</button>
+      <button data-page="users">用户权限</button>
+    </div>
+    <div class="content">
+
+      <!-- 总览 -->
+      <div class="page active" id="page-overview">
+        <h2>运行总览</h2>
+        <div class="cards" id="overviewCards"></div>
+        <div class="panel">
+          <h3>各模块告警占比</h3>
+          <div id="moduleBars"></div>
+        </div>
+        <div class="panel">
+          <h3>最近告警</h3>
+          <table><thead><tr><th>时间</th><th>类型</th><th>级别</th><th>模块</th><th>描述</th></tr></thead>
+          <tbody id="recentAlarms"></tbody></table>
+        </div>
+      </div>
+
+      <!-- 图像增强 -->
+      <div class="page" id="page-enhance">
+        <h2>图像增强与效果预览</h2>
+        <div class="panel">
+          <div class="row">
+            <div class="col"><label>待处理图像</label><select id="sampleSelect"></select></div>
+            <div class="col"><label>处理算法</label>
+              <select id="algorithmSelect">
+                <option value="组合增强">组合增强</option>
+                <option value="直方图均衡">直方图均衡</option>
+                <option value="边缘检测">边缘检测（Sobel）</option>
+                <option value="自适应阈值">自适应阈值（Otsu）</option>
+                <option value="伪彩色">伪彩色映射</option>
+              </select>
+            </div>
+            <div class="col"><label>伽马 <span id="gammaValue" class="muted">1.0</span></label>
+              <input id="gamma" type="range" min="0.3" max="3" step="0.1" value="1">
+            </div>
+            <div class="col"><label>对比度 <span id="contrastValue" class="muted">1.0</span></label>
+              <input id="contrast" type="range" min="0.5" max="2.5" step="0.1" value="1">
+            </div>
+            <div class="col"><label>亮度 <span id="brightnessValue" class="muted">0</span></label>
+              <input id="brightness" type="range" min="-60" max="60" step="1" value="0">
+            </div>
+          </div>
+          <div class="row" style="margin-top:12px">
+            <div class="col"><label>锐化强度 <span id="sharpenValue" class="muted">0</span></label>
+              <input id="sharpen" type="range" min="0" max="2" step="0.1" value="0">
+            </div>
+            <div class="col"><label>中值滤波</label>
+              <select id="median"><option value="0">关闭</option><option value="3">3x3</option><option value="5">5x5</option></select>
+            </div>
+            <div class="col"><label>高斯半径</label>
+              <select id="blur"><option value="0">关闭</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select>
+            </div>
+            <div class="col"><label>直方图均衡</label>
+              <select id="equalize"><option value="0">关闭</option><option value="1">开启</option></select>
+            </div>
+            <div class="col"><button onclick="doEnhance()">开始处理</button></div>
+          </div>
+        </div>
+        <div class="split">
+          <figure><figcaption>原始图像</figcaption><img id="beforeImage" alt="原图"></figure>
+          <figure><figcaption>增强结果</figcaption><img id="afterImage" alt="处理后"></figure>
+        </div>
+        <div class="panel" style="margin-top:16px">
+          <h3>处理信息</h3>
+          <div id="enhanceInfo" class="muted">尚未执行处理</div>
+        </div>
+      </div>
+
+      <!-- 任务调度 -->
+      <div class="page" id="page-tasks">
+        <h2>任务调度</h2>
+        <div class="panel">
+          <h3>新建任务</h3>
+          <div class="row">
+            <div class="col"><label>任务名称</label><input id="taskName" placeholder="例如：产线图像批量增强"></div>
+            <div class="col"><label>任务类型</label>
+              <select id="taskType"><option>图像增强</option><option>批量处理</option><option>报告生成</option></select>
+            </div>
+            <div class="col"><label>优先级 1-10</label><input id="taskPriority" type="number" value="5" min="1" max="10"></div>
+            <div class="col"><label>触发方式</label>
+              <select id="taskTrigger"><option>定时</option><option>依赖</option><option>条件</option></select>
+            </div>
+            <div class="col"><label>输入图像</label><select id="taskSample"></select></div>
+            <div class="col"><label>增强参数</label><input id="taskParams" value="gamma=1.1;contrast=1.2;sharpen=0.6"></div>
+            <div class="col"><button onclick="submitTask()">提交任务</button></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="row" style="justify-content:space-between">
+            <h3 style="margin:0">任务列表</h3>
+            <div>
+              <button class="ghost small" onclick="runTick()">触发一次调度扫描</button>
+              <button class="ghost small" onclick="loadTasks()">刷新</button>
+            </div>
+          </div>
+          <table><thead><tr><th>任务号</th><th>名称</th><th>类型</th><th>优先级</th><th>触发</th><th>状态</th><th>计划时间</th><th>操作</th></tr></thead>
+          <tbody id="taskRows"></tbody></table>
+        </div>
+      </div>
+
+      <!-- 告警记录 -->
+      <div class="page" id="page-alarms">
+        <h2>告警记录</h2>
+        <div class="panel">
+          <div class="row">
+            <div class="col"><label>级别</label>
+              <select id="filterLevel"><option value="">全部</option><option>信息</option><option>警告</option><option>错误</option><option>紧急</option></select>
+            </div>
+            <div class="col"><label>状态</label>
+              <select id="filterStatus"><option value="">全部</option><option>待处理</option><option>已解决</option></select>
+            </div>
+            <div class="col"><label>仅未读</label>
+              <select id="filterUnread"><option value="0">否</option><option value="1">是</option></select>
+            </div>
+            <div class="col"><button onclick="loadAlarms()">执行查询</button></div>
+            <div class="col"><button class="ghost" onclick="clearAlarmFilter()">清除筛选</button></div>
+          </div>
+        </div>
+        <div class="panel">
+          <table><thead><tr><th>告警 ID</th><th>类型</th><th>级别</th><th>触发模块</th><th>描述</th><th>时间</th><th>状态</th><th>操作</th></tr></thead>
+          <tbody id="alarmRows"></tbody></table>
+        </div>
+      </div>
+
+      <!-- 告警配置 -->
+      <div class="page" id="page-rules">
+        <h2>告警配置</h2>
+        <div class="panel">
+          <h3>新增 / 修改规则</h3>
+          <div class="row">
+            <div class="col"><label>告警类型</label><input id="ruleType" placeholder="例如：GPU 不足"></div>
+            <div class="col"><label>告警级别</label>
+              <select id="ruleLevel"><option>信息</option><option selected>警告</option><option>错误</option><option>紧急</option></select>
+            </div>
+            <div class="col"><label>阈值</label><input id="ruleThreshold" type="number" value="80"></div>
+            <div class="col"><label>通知渠道</label>
+              <select id="ruleChannel"><option>站内</option><option>邮件</option><option>短信</option></select>
+            </div>
+            <div class="col"><label>接收人</label><input id="ruleReceivers" value="admin"></div>
+            <div class="col"><label>静默周期(分钟)</label><input id="ruleSilence" type="number" value="5"></div>
+            <div class="col"><button onclick="saveRule()">保存告警规则</button></div>
+          </div>
+        </div>
+        <div class="panel">
+          <h3>规则列表</h3>
+          <table><thead><tr><th>类型</th><th>级别</th><th>阈值</th><th>渠道</th><th>接收人</th><th>静默</th><th>启用</th><th>操作</th></tr></thead>
+          <tbody id="ruleRows"></tbody></table>
+        </div>
+      </div>
+
+      <!-- 告警统计 -->
+      <div class="page" id="page-stats">
+        <h2>告警统计</h2>
+        <div class="cards" id="statsCards"></div>
+        <div class="panel"><h3>按类型统计</h3><div id="statsByType"></div></div>
+        <div class="panel"><h3>按级别统计</h3><div id="statsByLevel"></div></div>
+      </div>
+
+      <!-- 告警订阅 -->
+      <div class="page" id="page-subscribe">
+        <h2>告警订阅</h2>
+        <div class="panel">
+          <div class="row">
+            <div class="col"><label>订阅类型（逗号分隔）</label><input id="subTypes" placeholder="GPU 不足,处理超时"></div>
+            <div class="col"><label>通知时段</label><input id="subWindow" value="09:00-21:00"></div>
+            <div class="col"><label>通知渠道</label>
+              <select id="subChannel"><option>站内</option><option>邮件</option><option>短信</option></select>
+            </div>
+            <div class="col"><button onclick="saveSubscription()">更新订阅</button></div>
+          </div>
+        </div>
+        <div class="panel"><h3>当前订阅配置</h3><pre id="subPreview" class="muted" style="white-space:pre-wrap"></pre></div>
+      </div>
+
+      <!-- 历史记录 -->
+      <div class="page" id="page-history">
+        <h2>历史记录</h2>
+        <div class="panel">
+          <table><thead><tr><th>时间</th><th>操作人</th><th>算法</th><th>输入</th><th>输出</th><th>参数</th><th>耗时</th><th>状态</th></tr></thead>
+          <tbody id="historyRows"></tbody></table>
+        </div>
+      </div>
+
+      <!-- 报告生成 -->
+      <div class="page" id="page-reports">
+        <h2>报告生成</h2>
+        <div class="panel">
+          <div class="row">
+            <div class="col"><label>报告标题</label><input id="reportTitle" placeholder="留空自动生成"></div>
+            <div class="col"><label>报告类型</label>
+              <select id="reportType"><option>日报</option><option>周报</option><option>自定义</option></select>
+            </div>
+            <div class="col"><label>输出格式</label>
+              <select id="reportFormat"><option value="html">HTML</option><option value="markdown">Markdown</option></select>
+            </div>
+            <div class="col"><button onclick="generateReport()">生成报告</button></div>
+          </div>
+        </div>
+        <div class="panel">
+          <table><thead><tr><th>标题</th><th>类型</th><th>摘要</th><th>生成时间</th><th>操作</th></tr></thead>
+          <tbody id="reportRows"></tbody></table>
+        </div>
+      </div>
+
+      <!-- 知识库 -->
+      <div class="page" id="page-knowledge">
+        <h2>知识库</h2>
+        <div class="panel">
+          <div class="row">
+            <div class="col"><label>全文检索</label><input id="kbQuery" placeholder="输入关键词，如 伽马、锐化、批量"></div>
+            <div class="col"><button onclick="loadKnowledge()">搜索</button></div>
+          </div>
+        </div>
+        <div class="panel">
+          <h3>新增 / 更新文档</h3>
+          <div class="row">
+            <div class="col"><label>标题</label><input id="kbTitle"></div>
+            <div class="col"><label>分类</label>
+              <select id="kbCategory"><option>算法说明</option><option>操作指南</option><option>常见问题</option><option>技术文档</option></select>
+            </div>
+          </div>
+          <div class="row" style="margin-top:12px">
+            <div class="col"><label>正文</label><textarea id="kbContent" rows="4"></textarea></div>
+            <div class="col" style="max-width:200px"><button onclick="saveKnowledge()">保存文档</button></div>
+          </div>
+        </div>
+        <div class="panel" id="kbList"></div>
+      </div>
+
+      <!-- 参数配置 -->
+      <div class="page" id="page-params">
+        <h2>参数配置</h2>
+        <div class="panel">
+          <table><thead><tr><th>参数键</th><th>说明</th><th>当前值</th><th>版本</th><th>更新时间</th></tr></thead>
+          <tbody id="paramRows"></tbody></table>
+          <div class="row" style="margin-top:14px">
+            <div class="col" style="max-width:200px"><button onclick="saveParams()">保存全部修改</button></div>
+          </div>
+        </div>
+        <div class="panel"><h3>版本变更记录</h3><div id="paramHistory" class="muted"></div></div>
+      </div>
+
+      <!-- 操作日志 -->
+      <div class="page" id="page-logs">
+        <h2>操作日志</h2>
+        <div class="panel">
+          <table><thead><tr><th>时间</th><th>用户</th><th>动作</th><th>详情</th><th>来源</th></tr></thead>
+          <tbody id="logRows"></tbody></table>
+        </div>
+      </div>
+
+      <!-- 用户权限 -->
+      <div class="page" id="page-users">
+        <h2>用户权限</h2>
+        <div class="panel">
+          <h3>新增用户</h3>
+          <div class="row">
+            <div class="col"><label>登录名</label><input id="newUserName"></div>
+            <div class="col"><label>显示名</label><input id="newDisplayName"></div>
+            <div class="col"><label>初始密码（≥6 位）</label><input id="newUserPass" type="password"></div>
+            <div class="col"><label>角色</label>
+              <select id="newUserRole"><option>viewer</option><option>analyst</option><option>admin</option></select>
+            </div>
+            <div class="col"><button onclick="createUser()">创建用户</button></div>
+          </div>
+        </div>
+        <div class="panel">
+          <table><thead><tr><th>登录名</th><th>显示名</th><th>角色</th><th>状态</th><th>最近登录</th></tr></thead>
+          <tbody id="userRows"></tbody></table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const state = { token: '', user: null };
+
+function toast(message, isError) {
+  const el = document.getElementById('toast');
+  el.textContent = message;
+  el.className = 'toast show' + (isError ? ' error' : '');
+  setTimeout(() => { el.className = 'toast'; }, 2600);
+}
+
+async function api(path, options) {
+  const params = new URLSearchParams();
+  params.set('token', state.token);
+  const body = (options && options.body) || null;
+  if (body) {
+    Object.keys(body).forEach(key => params.set(key, body[key]));
+  }
+  const response = await fetch(path + '?' + params.toString(), { method: (options && options.method) || 'GET' });
+  const text = await response.text();
+  try {
+    return JSON.parse(text);
+  } catch (e) {
+    return { success: false, message: '响应解析失败' };
+  }
+}
+
+function tagClass(level) {
+  if (level === '紧急') return 'critical';
+  if (level === '错误') return 'error';
+  if (level === '警告') return 'warn';
+  return 'info';
+}
+
+async function doLogin() {
+  const username = document.getElementById('loginUser').value.trim();
+  const password = document.getElementById('loginPass').value;
+  const response = await fetch('/api/login?username=' + encodeURIComponent(username) +
+                              '&password=' + encodeURIComponent(password), { method: 'POST' });
+  const result = await response.json();
+  if (!result.success) {
+    toast(result.message, true);
+    return;
+  }
+  state.token = result.data.token;
+  state.user = result.data.user;
+  document.getElementById('loginView').style.display = 'none';
+  document.getElementById('mainView').style.display = 'block';
+  document.getElementById('currentUser').textContent = state.user.displayName + '（' + state.user.role + '）';
+  loadOverview();
+  loadSamples();
+  loadAlarms();
+  loadRules();
+  loadTasks();
+  loadHistory();
+  loadReports();
+  loadKnowledge();
+  loadParams();
+  loadLogs();
+  loadUsers();
+  loadSubscription();
+  loadStatistics();
+  toast('登录成功，欢迎回来');
+}
+
+async function doLogout() {
+  await api('/api/logout', { method: 'POST' });
+  state.token = '';
+  document.getElementById('mainView').style.display = 'none';
+  document.getElementById('loginView').style.display = 'flex';
+}
+
+document.querySelectorAll('.sidebar button').forEach(button => {
+  button.addEventListener('click', () => {
+    document.querySelectorAll('.sidebar button').forEach(item => item.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
+    button.classList.add('active');
+    document.getElementById('page-' + button.dataset.page).classList.add('active');
+    if (button.dataset.page === 'overview') loadOverview();
+    if (button.dataset.page === 'stats') loadStatistics();
+    if (button.dataset.page === 'history') loadHistory();
+    if (button.dataset.page === 'logs') loadLogs();
+    if (button.dataset.page === 'params') loadParams();
+  });
+});
+
+/* ---------- 总览 ---------- */
+async function loadOverview() {
+  const result = await api('/api/overview');
+  if (!result.success) return;
+  const data = result.data;
+  document.getElementById('overviewCards').innerHTML = [
+    ['告警总数', data.alarmTotal],
+    ['未读告警', data.alarmUnread],
+    ['最高告警级别', data.alarmHighestLevel],
+    ['最近告警时间', data.alarmLatestTime],
+    ['告警处理人', data.handler],
+    ['待执行任务', data.pendingTasks],
+    ['告警解决率', data.alarmResolutionRate + '%'],
+    ['平均响应时长', data.alarmAverageResponseMinutes + ' 分钟']
+  ].map(item => '<div class="card"><div class="label">' + item[0] + '</div><div class="value">' + item[1] + '</div></div>').join('');
+
+  const modules = Object.keys(data.moduleDistribution || {});
+  const max = Math.max(1, ...modules.map(key => data.moduleDistribution[key]));
+  document.getElementById('moduleBars').innerHTML = modules.length === 0
+    ? '<div class="muted">暂无告警数据</div>'
+    : modules.map(key => `
+      <div style="margin-bottom:10px">
+        <div class="muted" style="display:flex;justify-content:space-between">
+          <span>${key}</span><span>${data.moduleDistribution[key]} 条</span>
+        </div>
+        <div class="bar"><span style="width:${Math.round(data.moduleDistribution[key] / max * 100)}%"></span></div>
+      </div>`).join('');
+
+  document.getElementById('recentAlarms').innerHTML = (data.recentAlarms || []).length === 0
+    ? '<tr><td colspan="5" class="muted">暂无告警，系统运行正常</td></tr>'
+    : data.recentAlarms.map(item => `<tr>
+        <td>${item.createdAt}</td><td>${item.type}</td>
+        <td><span class="tag ${tagClass(item.level)}">${item.level}</span></td>
+        <td>${item.module}</td><td>${item.message}</td></tr>`).join('');
+}
+
+/* ---------- 图像增强 ---------- */
+async function loadSamples() {
+  const result = await api('/api/samples');
+  if (!result.success) return;
+  const options = result.data.map(item => `<option value="${item.name}">${item.name}</option>`).join('');
+  document.getElementById('sampleSelect').innerHTML = options;
+  document.getElementById('taskSample').innerHTML = result.data
+    .map(item => `<option value="data/samples/${item.name}">${item.name}</option>`).join('');
+  showSample();
+}
+
+function showSample() {
+  const name = document.getElementById('sampleSelect').value;
+  document.getElementById('beforeImage').src = '/samples/' + name;
+}
+
+['gamma', 'contrast', 'brightness', 'sharpen'].forEach(id => {
+  document.addEventListener('input', event => {
+    if (event.target.id === id) {
+      document.getElementById(id + 'Value').textContent = event.target.value;
+    }
+  });
+});
+
+document.getElementById('sampleSelect').addEventListener('change', showSample);
+
+async function doEnhance() {
+  const result = await api('/api/enhance', {
+    method: 'POST',
+    body: {
+      sample: document.getElementById('sampleSelect').value,
+      algorithm: document.getElementById('algorithmSelect').value,
+      gamma: document.getElementById('gamma').value,
+      contrast: document.getElementById('contrast').value,
+      brightness: document.getElementById('brightness').value,
+      sharpen: document.getElementById('sharpen').value,
+      median: document.getElementById('median').value,
+      blur: document.getElementById('blur').value,
+      equalize: document.getElementById('equalize').value
+    }
+  });
+  if (!result.success) {
+    toast(result.message, true);
+    return;
+  }
+  const data = result.data;
+  document.getElementById('afterImage').src = data.output + '?t=' + Date.now();
+  document.getElementById('enhanceInfo').innerHTML =
+    `算法：${data.algorithm}　耗时：${data.costMs} ms　平均灰度：${data.meanBefore} → ${data.meanAfter}<br>参数：${data.params}`;
+  toast('处理完成');
+  loadHistory();
+  loadAlarms();
+}
+
+/* ---------- 任务 ---------- */
+async function submitTask() {
+  const result = await api('/api/tasks', {
+    method: 'POST',
+    body: {
+      name: document.getElementById('taskName').value,
+      type: document.getElementById('taskType').value,
+      priority: document.getElementById('taskPriority').value,
+      triggerMode: document.getElementById('taskTrigger').value,
+      inputPath: document.getElementById('taskSample').value,
+      params: document.getElementById('taskParams').value
+    }
+  });
+  toast(result.message, !result.success);
+  if (result.success) loadTasks();
+}
+
+async function loadTasks() {
+  const result = await api('/api/tasks');
+  if (!result.success) return;
+  const rows = result.data;
+  document.getElementById('taskRows').innerHTML = rows.length === 0
+    ? '<tr><td colspan="8" class="muted">暂无任务</td></tr>'
+    : rows.map(task => `<tr>
+        <td>${task.id}</td><td>${task.name}</td><td>${task.type}</td><td>${task.priority}</td>
+        <td>${task.triggerMode}</td>
+        <td><span class="tag ${task.status === '已完成' ? 'ok' : task.status === '失败' ? 'error' : 'info'}">${task.status}</span></td>
+        <td>${task.scheduledAt}</td>
+        <td>
+          <button class="small" onclick="runTask('${task.id}')">执行</button>
+          <button class="small ghost" onclick="cancelTask('${task.id}')">取消</button>
+        </td></tr>`).join('');
+}
+
+async function runTask(id) {
+  const result = await api('/api/tasks/run', { method: 'POST', body: { id } });
+  toast(result.message, !result.success);
+  loadTasks();
+  loadAlarms();
+  loadHistory();
+}
+
+async function cancelTask(id) {
+  const result = await api('/api/tasks/cancel', { method: 'POST', body: { id } });
+  toast(result.message, !result.success);
+  loadTasks();
+}
+
+async function runTick() {
+  const result = await api('/api/tasks/tick', { method: 'POST' });
+  toast('调度扫描完成，执行 ' + (result.data ? result.data.executed : 0) + ' 条任务');
+  loadTasks();
+}
+
+/* ---------- 告警 ---------- */
+async function loadAlarms() {
+  const result = await api('/api/alarms', {
+    body: {
+      level: document.getElementById('filterLevel').value,
+      status: document.getElementById('filterStatus').value,
+      unread: document.getElementById('filterUnread').value
+    }
+  });
+  if (!result.success) return;
+  document.getElementById('alarmRows').innerHTML = result.data.length === 0
+    ? '<tr><td colspan="8" class="muted">没有符合条件的告警</td></tr>'
+    : result.data.map(alarm => `<tr>
+        <td>${alarm.id}</td><td>${alarm.type}</td>
+        <td><span class="tag ${tagClass(alarm.level)}">${alarm.level}</span></td>
+        <td>${alarm.module}</td>
+        <td>${alarm.message}</td>
+        <td>${alarm.createdAt}</td>
+        <td>${alarm.status}${alarm.read ? '' : '（未读）'}</td>
+        <td>
+          <button class="small ghost" onclick="readAlarm('${alarm.id}')">标记已读</button>
+          <button class="small" onclick="closeAlarm('${alarm.id}')">处理</button>
+        </td></tr>`).join('');
+}
+
+function clearAlarmFilter() {
+  document.getElementById('filterLevel').value = '';
+  document.getElementById('filterStatus').value = '';
+  document.getElementById('filterUnread').value = '0';
+  loadAlarms();
+}
+
+async function readAlarm(id) {
+  await api('/api/alarms/read', { method: 'POST', body: { id } });
+  loadAlarms();
+  loadOverview();
+}
+
+async function closeAlarm(id) {
+  const solution = prompt('请输入处理方案（可留空）：', '已排查并恢复正常');
+  if (solution === null) return;
+  const result = await api('/api/alarms/close', { method: 'POST', body: { id, solution } });
+  toast(result.message, !result.success);
+  loadAlarms();
+  loadOverview();
+}
+
+async function loadRules() {
+  const result = await api('/api/alarm/rules');
+  if (!result.success) return;
+  document.getElementById('ruleRows').innerHTML = result.data.length === 0
+    ? '<tr><td colspan="8" class="muted">暂无规则</td></tr>'
+    : result.data.map(rule => `<tr>
+        <td>${rule.type}</td>
+        <td><span class="tag ${tagClass(rule.level)}">${rule.level}</span></td>
+        <td>${rule.threshold}</td><td>${rule.notifyChannel}</td><td>${rule.receivers}</td>
+        <td>${rule.silenceMinutes} 分钟</td><td>${rule.enabled ? '是' : '否'}</td>
+        <td><button class="small ghost" onclick="deleteRule('${rule.id}')">删除</button></td>
+      </tr>`).join('');
+}
+
+async function saveRule() {
+  const result = await api('/api/alarm/rules', {
+    method: 'POST',
+    body: {
+      type: document.getElementById('ruleType').value,
+      level: document.getElementById('ruleLevel').value,
+      threshold: document.getElementById('ruleThreshold').value,
+      notifyChannel: document.getElementById('ruleChannel').value,
+      receivers: document.getElementById('ruleReceivers').value,
+      silenceMinutes: document.getElementById('ruleSilence').value
+    }
+  });
+  toast(result.message, !result.success);
+  loadRules();
+}
+
+async function deleteRule(id) {
+  const result = await api('/api/alarm/rules/delete', { method: 'POST', body: { id } });
+  toast(result.message, !result.success);
+  loadRules();
+}
+
+async function loadStatistics() {
+  const result = await api('/api/alarm/statistics');
+  if (!result.success) return;
+  const data = result.data;
+  document.getElementById('statsCards').innerHTML = [
+    ['统计周期告警总数', data.total],
+    ['已解决', data.resolved],
+    ['待处理', data.open],
+    ['解决率', data.resolutionRate + '%'],
+    ['平均响应时长', data.averageResponseMinutes + ' 分钟'],
+    ['最活跃模块', data.mostActiveModule || '无']
+  ].map(item => '<div class="card"><div class="label">' + item[0] + '</div><div class="value">' + item[1] + '</div></div>').join('');
+
+  const renderMap = (target, map) => {
+    const keys = Object.keys(map || {});
+    if (keys.length === 0) {
+      document.getElementById(target).innerHTML = '<div class="muted">暂无数据</div>';
+      return;
+    }
+    const max = Math.max(...keys.map(key => map[key]));
+    document.getElementById(target).innerHTML = keys.map(key => `
+      <div style="margin-bottom:10px">
+        <div class="muted" style="display:flex;justify-content:space-between"><span>${key}</span><span>${map[key]}</span></div>
+        <div class="bar"><span style="width:${Math.round(map[key] / max * 100)}%"></span></div>
+      </div>`).join('');
+  };
+  renderMap('statsByType', data.byType);
+  renderMap('statsByLevel', data.byLevel);
+}
+
+async function loadSubscription() {
+  const result = await api('/api/alarm/subscription');
+  if (!result.success) return;
+  document.getElementById('subPreview').textContent = JSON.stringify(result.data, null, 2);
+  document.getElementById('subTypes').value = (result.data.types || []).join(',');
+  document.getElementById('subWindow').value = result.data.timeWindow || '00:00-23:59';
+  document.getElementById('subChannel').value = result.data.channel || '站内';
+}
+
+async function saveSubscription() {
+  const result = await api('/api/alarm/subscription', {
+    method: 'POST',
+    body: {
+      types: document.getElementById('subTypes').value,
+      timeWindow: document.getElementById('subWindow').value,
+      channel: document.getElementById('subChannel').value
+    }
+  });
+  toast(result.message, !result.success);
+  loadSubscription();
+}
+
+/* ---------- 历史记录 ---------- */
+async function loadHistory() {
+  const result = await api('/api/history');
+  if (!result.success) return;
+  document.getElementById('historyRows').innerHTML = result.data.length === 0
+    ? '<tr><td colspan="8" class="muted">暂无处理记录</td></tr>'
+    : result.data.slice(0, 30).map(item => `<tr>
+        <td>${item.createdAt}</td><td>${item.operator}</td><td>${item.algorithm}</td>
+        <td>${item.imageName}</td><td>${item.outputName}</td><td>${item.params}</td>
+        <td>${item.costMs} ms</td>
+        <td><span class="tag ${item.status === '成功' ? 'ok' : 'error'}">${item.status}</span></td>
+      </tr>`).join('');
+}
+
+/* ---------- 报告 ---------- */
+async function generateReport() {
+  const result = await api('/api/reports', {
+    method: 'POST',
+    body: {
+      title: document.getElementById('reportTitle').value,
+      type: document.getElementById('reportType').value,
+      format: document.getElementById('reportFormat').value
+    }
+  });
+  toast(result.message, !result.success);
+  loadReports();
+}
+
+async function loadReports() {
+  const result = await api('/api/reports');
+  if (!result.success) return;
+  document.getElementById('reportRows').innerHTML = result.data.length === 0
+    ? '<tr><td colspan="5" class="muted">暂无报告</td></tr>'
+    : result.data.map(item => `<tr>
+        <td>${item.title}</td><td>${item.type}</td><td>${item.summary}</td><td>${item.createdAt}</td>
+        <td><button class="small ghost" onclick="viewReport('${item.id}')">查看</button></td>
+      </tr>`).join('');
+}
+
+async function viewReport(id) {
+  const params = new URLSearchParams({ token: state.token, id });
+  const response = await fetch('/api/reports/content?' + params.toString());
+  const html = await response.text();
+  const win = window.open('', '_blank');
+  win.document.write(html);
+  win.document.close();
+}
+
+/* ---------- 知识库 ---------- */
+async function loadKnowledge() {
+  const query = document.getElementById('kbQuery').value;
+  const result = await api('/api/knowledge', { body: { q: query } });
+  if (!result.success) return;
+  document.getElementById('kbList').innerHTML = result.data.length === 0
+    ? '<div class="muted">没有检索到相关文档</div>'
+    : result.data.map(doc => `
+        <div style="border-bottom:1px solid var(--line);padding:10px 0">
+          <div><strong>${doc.title}</strong>
+            <span class="tag info" style="margin-left:8px">${doc.category}</span>
+            <span class="muted" style="margin-left:8px">${doc.version} · ${doc.updatedAt}</span></div>
+          <div class="muted" style="margin-top:6px;line-height:1.7">${doc.content}</div>
+        </div>`).join('');
+}
+
+async function saveKnowledge() {
+  const result = await api('/api/knowledge', {
+    method: 'POST',
+    body: {
+      title: document.getElementById('kbTitle').value,
+      category: document.getElementById('kbCategory').value,
+      content: document.getElementById('kbContent').value
+    }
+  });
+  toast(result.message, !result.success);
+  loadKnowledge();
+}
+
+/* ---------- 参数 ---------- */
+async function loadParams() {
+  const result = await api('/api/params');
+  if (!result.success) return;
+  const items = result.data.items || [];
+  document.getElementById('paramRows').innerHTML = items.map(item => `<tr>
+      <td>${item.key}</td><td>${item.description}</td>
+      <td><input data-key="${item.key}" value="${item.value}" style="max-width:180px"></td>
+      <td>${item.version}</td><td>${item.updatedAt}</td>
+    </tr>`).join('');
+  document.getElementById('paramHistory').textContent = (result.data.history || '').split('|').join('\n') || '暂无变更记录';
+}
+
+async function saveParams() {
+  const inputs = document.querySelectorAll('#paramRows input');
+  const body = {};
+  inputs.forEach(input => { body['p.' + input.dataset.key] = input.value; });
+  const result = await api('/api/params', { method: 'POST', body });
+  toast(result.message, !result.success);
+  loadParams();
+}
+
+/* ---------- 日志 ---------- */
+async function loadLogs() {
+  const result = await api('/api/logs', { body: { limit: 100 } });
+  if (!result.success) return;
+  document.getElementById('logRows').innerHTML = result.data.length === 0
+    ? '<tr><td colspan="5" class="muted">暂无日志</td></tr>'
+    : result.data.map(item => `<tr>
+        <td>${item.createdAt}</td><td>${item.username}</td><td>${item.action}</td>
+        <td>${item.detail}</td><td>${item.ip}</td></tr>`).join('');
+}
+
+/* ---------- 用户 ---------- */
+async function loadUsers() {
+  const result = await api('/api/users');
+  if (!result.success) return;
+  document.getElementById('userRows').innerHTML = result.data.map(user => `<tr>
+      <td>${user.username}</td><td>${user.displayName}</td><td>${user.role}</td>
+      <td>${user.enabled ? '启用' : '禁用'}</td><td>${user.lastLoginAt || '-'}</td>
+    </tr>`).join('');
+}
+
+async function createUser() {
+  const result = await api('/api/users', {
+    method: 'POST',
+    body: {
+      username: document.getElementById('newUserName').value,
+      displayName: document.getElementById('newDisplayName').value,
+      password: document.getElementById('newUserPass').value,
+      role: document.getElementById('newUserRole').value
+    }
+  });
+  toast(result.message, !result.success);
+  loadUsers();
+}
+</script>
+</body>
+</html>
